@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { staffDb } from "../lib/database-service";
-import { authenticateToken, requireRestaurantAccess, requireOwner } from "../middleware/auth";
+import { authenticateToken, requireRestaurantAccess, requireOwner, requireStaffManagement } from "../middleware/auth";
 import { publicLimiter, adminLimiter } from "../middleware/rate-limit";
 
 const router = Router({ mergeParams: true });
@@ -287,6 +287,36 @@ router.post("/", requireOwner(), adminLimiter, async (req: Request, res: Respons
  *       403:
  *         $ref: '#/components/responses/Forbidden'
  */
+/**
+ * @swagger
+ * /api/v1/restaurants/{restaurantId}/employees/reorder:
+ *   put:
+ *     summary: Reorder employees
+ *     description: Update the display order of employees. Requires management access.
+ *     tags: [Employee Management]
+ */
+router.put("/reorder", requireStaffManagement(), adminLimiter, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { restaurantId } = req.params;
+    const { ordered_ids } = req.body;
+
+    if (!ordered_ids || !Array.isArray(ordered_ids)) {
+      res.status(400).json({ error: "INVALID_BODY", message: "ordered_ids array is required" });
+      return;
+    }
+
+    await staffDb.reorderEmployees(restaurantId, ordered_ids);
+    res.json({ success: true, message: "Employees reordered" });
+  } catch (error: any) {
+    console.error("Error reordering employees:", error);
+    res.status(500).json({
+      error: "SERVER_ERROR",
+      message: "Failed to reorder employees",
+      details: error.message,
+    });
+  }
+});
+
 router.get("/:employeeId", publicLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { restaurantId, employeeId } = req.params;

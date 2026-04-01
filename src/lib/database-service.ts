@@ -22,6 +22,7 @@ export interface Employee {
   notes?: string;
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
+  sort_order?: number;
   created_at: string;
   updated_at: string;
 }
@@ -158,6 +159,7 @@ export class StaffDatabaseService {
         notes TEXT,
         emergency_contact_name VARCHAR(200),
         emergency_contact_phone VARCHAR(20),
+        sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
       );
@@ -316,8 +318,9 @@ export class StaffDatabaseService {
       .from('employees')
       .select('*')
       .eq('restaurant_id', restaurantId)
+      .order('sort_order')
       .order('first_name');
-    
+
     if (activeOnly) {
       query = query.eq('active', true);
     }
@@ -398,6 +401,23 @@ export class StaffDatabaseService {
     
     if (error) {
       throw new Error(`Failed to delete employee: ${error.message}`);
+    }
+  }
+
+  /**
+   * Reorder employees by setting sort_order based on array position
+   */
+  async reorderEmployees(restaurantId: string, orderedIds: string[]): Promise<void> {
+    for (let i = 0; i < orderedIds.length; i++) {
+      const { error } = await supabase
+        .from('employees')
+        .update({ sort_order: i, updated_at: new Date().toISOString() })
+        .eq('id', orderedIds[i])
+        .eq('restaurant_id', restaurantId);
+
+      if (error) {
+        throw new Error(`Failed to reorder employees: ${error.message}`);
+      }
     }
   }
 
@@ -537,6 +557,24 @@ export class StaffDatabaseService {
     if (error) {
       throw new Error(`Failed to delete shift: ${error.message}`);
     }
+  }
+
+  /**
+   * Bulk delete shifts by IDs
+   */
+  async bulkDeleteShifts(ids: string[], restaurantId: string): Promise<number> {
+    const { data, error } = await supabase
+      .from('shifts')
+      .delete()
+      .in('id', ids)
+      .eq('restaurant_id', restaurantId)
+      .select('id');
+
+    if (error) {
+      throw new Error(`Failed to bulk delete shifts: ${error.message}`);
+    }
+
+    return data?.length ?? 0;
   }
 
   // =================== SCHEDULE TEMPLATES ===================

@@ -551,6 +551,41 @@ router.put("/shifts/:shiftId", requireStaffManagement(), adminLimiter, async (re
  *     description: Delete a shift permanently. Requires management access.
  *     tags: [Staff Planning]
  */
+/**
+ * @swagger
+ * /api/v1/restaurants/{restaurantId}/planning/shifts/bulk:
+ *   delete:
+ *     summary: Bulk delete shifts
+ *     description: Delete multiple shifts by IDs. Requires management access.
+ *     tags: [Staff Planning]
+ */
+router.delete("/shifts/bulk", requireStaffManagement(), adminLimiter, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { restaurantId } = req.params;
+    const { shift_ids } = req.body;
+
+    if (!shift_ids || !Array.isArray(shift_ids) || shift_ids.length === 0) {
+      res.status(400).json({ error: "INVALID_BODY", message: "shift_ids array is required" });
+      return;
+    }
+
+    if (shift_ids.length > 200) {
+      res.status(400).json({ error: "TOO_MANY", message: "Maximum 200 shifts per request" });
+      return;
+    }
+
+    const deletedCount = await staffDb.bulkDeleteShifts(shift_ids, restaurantId);
+    res.json({ success: true, deleted_count: deletedCount });
+  } catch (error: any) {
+    console.error("Error bulk deleting shifts:", error);
+    res.status(500).json({
+      error: "SERVER_ERROR",
+      message: "Failed to bulk delete shifts",
+      details: error.message,
+    });
+  }
+});
+
 router.delete("/shifts/:shiftId", requireStaffManagement(), adminLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const { restaurantId, shiftId } = req.params;
