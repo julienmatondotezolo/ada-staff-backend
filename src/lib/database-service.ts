@@ -22,6 +22,8 @@ export interface Employee {
   notes?: string;
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
+  language?: string;
+  receive_notifications?: boolean;
   sort_order?: number;
   created_at: string;
   updated_at: string;
@@ -159,6 +161,8 @@ export class StaffDatabaseService {
         notes TEXT,
         emergency_contact_name VARCHAR(200),
         emergency_contact_phone VARCHAR(20),
+        language VARCHAR(5) NOT NULL DEFAULT 'nl',
+        receive_notifications BOOLEAN NOT NULL DEFAULT true,
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()

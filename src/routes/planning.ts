@@ -376,8 +376,8 @@ router.post("/shifts", requireStaffManagement(), adminLimiter, async (req: Reque
       return;
     }
     
-    // Default to 'scheduled' instead of 'draft' when employee has email
-    const shiftStatus = status || (employee.email ? 'scheduled' : 'draft');
+    // Auto-confirm for employees with notifications disabled, otherwise default to 'scheduled'
+    const shiftStatus = status || (employee.receive_notifications === false ? 'confirmed' : (employee.email ? 'scheduled' : 'draft'));
 
     const newShift = await staffDb.createShift({
       restaurant_id: restaurantId,
@@ -777,8 +777,8 @@ router.post("/shifts/bulk", requireStaffManagement(), adminLimiter, async (req: 
           continue;
         }
         
-        // Default to 'scheduled' instead of 'draft' when employee has email
-        const bulkShiftStatus = shift.status || (employee.email ? 'scheduled' : 'draft');
+        // Auto-confirm for employees with notifications disabled, otherwise default to 'scheduled'
+        const bulkShiftStatus = shift.status || (employee.receive_notifications === false ? 'confirmed' : (employee.email ? 'scheduled' : 'draft'));
 
         const newShift = await staffDb.createShift({
           restaurant_id: restaurantId,
@@ -908,12 +908,13 @@ router.get("/notification-status", async (req: Request, res: Response): Promise<
       shifts: any[];
     }>();
 
-    // Group shifts by employee
+    // Group shifts by employee (skip those with notifications disabled)
     for (const shift of allShifts) {
       const empId = shift.employee_id;
       if (!empId) continue;
       const emp = employeeMap.get(empId) as any;
       if (!emp) continue;
+      if (emp.receive_notifications === false) continue;
 
       if (!byEmployee.has(empId)) {
         byEmployee.set(empId, {
@@ -1093,6 +1094,11 @@ router.post("/notify-weekly", adminLimiter, async (req: Request, res: Response):
         continue;
       }
 
+      if (employee.receive_notifications === false) {
+        results.push({ employee_name: employeeName, email: employee.email || "", shifts_count: empShifts.length, changed: true, status: "notifications_disabled" });
+        continue;
+      }
+
       if (!employee.email) {
         results.push({ employee_name: employeeName, email: "", shifts_count: empShifts.length, changed: true, status: "no_email" });
         continue;
@@ -1132,18 +1138,26 @@ router.post("/notify-weekly", adminLimiter, async (req: Request, res: Response):
         ? formatDutchDayFull(firstDate)
         : `${formatDutchDayFull(firstDate)} – ${formatDutchDayFull(lastDate)}`;
 
+      const empLang = employee.language || 'nl';
       const html = getWeeklyShiftNotificationHtml({
         employeeName,
         restaurantName,
         weekLabel: subjectRange,
         shifts: shiftEntries,
         responseUrl,
+        language: empLang,
       });
+
+      const subjectByLang: Record<string, string> = {
+        nl: `Nieuw rooster bij ${restaurantName}: ${subjectRange}`,
+        fr: `Nouveau planning chez ${restaurantName} : ${subjectRange}`,
+        en: `New schedule at ${restaurantName}: ${subjectRange}`,
+      };
 
       try {
         await sendEmail({
           to: employee.email,
-          subject: `Nieuw rooster bij ${restaurantName}: ${subjectRange}`,
+          subject: subjectByLang[empLang] || subjectByLang.nl,
           html,
         });
         results.push({ employee_name: employeeName, email: employee.email, shifts_count: empShifts.length, changed: true, status: "sent" });

@@ -84,6 +84,8 @@ router.get("/", publicLimiter, async (req: Request, res: Response): Promise<void
       hire_date: emp.hire_date,
       active: emp.active,
       notes: emp.notes,
+      language: emp.language || 'nl',
+      receive_notifications: emp.receive_notifications !== false,
       emergency_contact: {
         name: emp.emergency_contact_name,
         phone: emp.emergency_contact_phone
@@ -221,6 +223,8 @@ router.post("/", requireOwner(), adminLimiter, async (req: Request, res: Respons
       active: true,
       availability: availability || {},
       notes: notes?.trim(),
+      language: req.body.language || 'nl',
+      receive_notifications: req.body.receive_notifications !== false,
       emergency_contact_name: emergency_contact_name?.trim(),
       emergency_contact_phone: emergency_contact_phone?.trim()
     });
@@ -239,6 +243,8 @@ router.post("/", requireOwner(), adminLimiter, async (req: Request, res: Respons
       hourly_rate: parseFloat(newEmployee.hourly_rate.toString()),
       hire_date: newEmployee.hire_date,
       active: newEmployee.active,
+      language: newEmployee.language || 'nl',
+      receive_notifications: newEmployee.receive_notifications !== false,
       emergency_contact: {
         name: newEmployee.emergency_contact_name,
         phone: newEmployee.emergency_contact_phone
@@ -346,6 +352,8 @@ router.get("/:employeeId", publicLimiter, async (req: Request, res: Response): P
       hire_date: employee.hire_date,
       active: employee.active,
       notes: employee.notes,
+      language: employee.language || 'nl',
+      receive_notifications: employee.receive_notifications !== false,
       emergency_contact: {
         name: employee.emergency_contact_name,
         phone: employee.emergency_contact_phone
@@ -411,6 +419,8 @@ router.put("/:employeeId", requireOwner(), adminLimiter, async (req: Request, re
       hire_date: updatedEmployee.hire_date,
       active: updatedEmployee.active,
       notes: updatedEmployee.notes,
+      language: updatedEmployee.language || 'nl',
+      receive_notifications: updatedEmployee.receive_notifications !== false,
       emergency_contact: {
         name: updatedEmployee.emergency_contact_name,
         phone: updatedEmployee.emergency_contact_phone
