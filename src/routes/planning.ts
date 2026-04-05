@@ -6,6 +6,7 @@ import { publicLimiter, adminLimiter } from "../middleware/rate-limit";
 import { sendEmail } from "../lib/email-service";
 import { getShiftNotificationHtml } from "../templates/shift-notification";
 import { getWeeklyShiftNotificationHtml } from "../templates/weekly-shift-notification";
+import { sendWeeklyCostReport } from "../cron/weekly-cost-report";
 
 const router = Router({ mergeParams: true });
 
@@ -1206,6 +1207,28 @@ router.post("/notify-weekly", adminLimiter, async (req: Request, res: Response):
     notifyInFlight.delete(dedupKey);
     console.error("Error sending weekly notifications:", error);
     res.status(500).json({ error: "SERVER_ERROR", message: "Failed to send weekly notifications" });
+  }
+});
+
+/**
+ * POST /planning/send-cost-report — Manually trigger weekly cost report
+ * Optionally override recipient with ?email=test@example.com
+ */
+router.post("/send-cost-report", requireStaffManagement(), adminLimiter, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { restaurantId } = req.params;
+    const { email } = req.body;
+
+    const result = await sendWeeklyCostReport(restaurantId, email || undefined);
+
+    if (result.success) {
+      res.json({ success: true, message: "Cost report sent" });
+    } else {
+      res.status(500).json({ error: "SEND_FAILED", message: result.error });
+    }
+  } catch (error: any) {
+    console.error("Error sending cost report:", error);
+    res.status(500).json({ error: "SERVER_ERROR", message: error.message });
   }
 });
 

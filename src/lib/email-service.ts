@@ -4,10 +4,17 @@ const resend = new Resend(process.env.RESEND_API_KEY || "re_J4fPsHN2_4Jig8Dm6yCB
 
 const FROM_EMAIL = "ADA Staff <noreply@adasystems.app>";
 
+interface Attachment {
+  filename: string;
+  content: Buffer;
+  content_type?: string;
+}
+
 interface SendEmailOptions {
   to: string;
   subject: string;
   html: string;
+  attachments?: Attachment[];
 }
 
 /**
@@ -20,6 +27,11 @@ export async function sendEmail(options: SendEmailOptions): Promise<{ success: b
       to: options.to,
       subject: options.subject,
       html: options.html,
+      attachments: options.attachments?.map((a) => ({
+        filename: a.filename,
+        content: a.content,
+        content_type: a.content_type,
+      })),
     });
 
     if (error) {

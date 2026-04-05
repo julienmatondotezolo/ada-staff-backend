@@ -8,6 +8,7 @@ import settingsRoutes from "./routes/settings";
 import shiftPresetsRoutes from "./routes/shift-presets";
 import closingPeriodsRoutes from "./routes/closing-periods";
 import exclusiveOpeningDaysRoutes from "./routes/exclusive-opening-days";
+import { scheduleWeeklyCostReport } from "./cron/weekly-cost-report";
 import notificationsRoutes from "./routes/notifications";
 import shiftResponseRoutes from "./routes/shift-responses";
 import analyticsRoutes from "./routes/analytics";
@@ -272,6 +273,9 @@ app.listen(PORT, () => {
   console.log(`⚡ Features: Employees, Shifts, Notifications, Analytics`);
   console.log('=====================================');
   
+  // Schedule cron jobs
+  scheduleWeeklyCostReport();
+
   // Log startup time
   const startupTime = Date.now() - startTime;
   console.log(`⏱️  Startup time: ${startupTime}ms`);

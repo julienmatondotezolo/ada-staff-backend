@@ -1347,6 +1347,19 @@ export class StaffDatabaseService {
   /**
    * Get managers (owner/manager) for a restaurant to send notifications
    */
+  async getAllRestaurantIds(): Promise<string[]> {
+    const { data, error } = await supabase
+      .from('restaurants')
+      .select('id');
+
+    if (error) {
+      console.error('Failed to get restaurant IDs:', error);
+      return [];
+    }
+
+    return (data || []).map((r: any) => r.id);
+  }
+
   async getRestaurantManagers(restaurantId: string): Promise<{ user_id: string; role: string; email?: string }[]> {
     const { data, error } = await supabase
       .from('user_restaurant_access')
